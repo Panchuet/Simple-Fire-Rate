@@ -11,72 +11,71 @@ behaviour("SimpleFireRate")
 --   selectorParameterName (string) : Name of the animator integer parameter that holds the selector lever position
 
 function SimpleFireRate:Start()
-    self.weapon = self.gameObject.GetComponent(Weapon)
-    self.animator = self.gameObject.GetComponent(Animator)
-    self.dataContainer = self.gameObject.GetComponent(DataContainer)
+    local weapon = self.gameObject.GetComponent(Weapon)
+    local dataContainer = self.gameObject.GetComponent(DataContainer)
+    if not weapon or not dataContainer then return end
 
-    self.modeIndex = self.dataContainer.GetBool("startSlow") and 1 or 0
-    self.fastCooldown = self.dataContainer.GetFloat("fastCooldown")
-    self.slowCooldown = self.dataContainer.GetFloat("slowCooldown")
-    self.switchCooldown = self.dataContainer.GetFloat("switchCooldown")
-    self.switchKeybind = self.dataContainer.GetString("switchKeybind")
+    self.weapon = weapon
+    self.animator = self.gameObject.GetComponent(Animator)
+    self.modeIndex = dataContainer.GetBool("startSlow") and 1 or 0
+    self.fastCooldown = dataContainer.GetFloat("fastCooldown")
+    self.slowCooldown = dataContainer.GetFloat("slowCooldown")
+    self.switchCooldown = dataContainer.GetFloat("switchCooldown")
+    self.switchKeybind = dataContainer.GetString("switchKeybind"):lower()
 
     self.selectorValues = {}
-    for match in (self.dataContainer.GetString("selectorValues") .. " "):gmatch("(.-) ") do
+    for match in (dataContainer.GetString("selectorValues") .. " "):gmatch("(.-) ") do
         table.insert(self.selectorValues, tonumber(match))
     end
-    
-    if self.animator ~= nil then
-        self.switchParameter = self.animator.StringToHash(self.dataContainer.GetString("switchParameterName"))
-        self.selectorParameter = self.animator.StringToHash(self.dataContainer.GetString("selectorParameterName"))
+
+    if self.animator then
+        self.switchParameter = Animator.StringToHash(dataContainer.GetString("switchParameterName"))
+        self.selectorParameter = Animator.StringToHash(dataContainer.GetString("selectorParameterName"))
     end
 
-    self.switchTimer = 0
+    self.switchEndTime = nil
     self:ApplyMode()
+end
+
+function SimpleFireRate:Update()
+    if not self.weapon then return end
+
+    if self.switchEndTime and Time.time >= self.switchEndTime then
+        self.switchEndTime = nil
+        self.weapon.UnlockWeapon()
+    end
+
+    if not self.switchEndTime
+        and not self.weapon.isReloading
+        and self.weapon.user
+        and self.weapon.user.isPlayer
+        and Input.GetKeyDown(self.switchKeybind)
+    then
+        self:SwitchMode()
+    end
+end
+
+function SimpleFireRate:OnEnable()
+    if not self.animator then return end
+    self.animator.SetInteger(self.selectorParameter, self.selectorValues[self.modeIndex + 1])
 end
 
 function SimpleFireRate:ApplyMode()
     self.weapon.cooldown = self.modeIndex == 0 and self.fastCooldown or self.slowCooldown
-    
-    if self.animator ~= nil then
+
+    if self.animator then
         self.animator.SetInteger(self.selectorParameter, self.selectorValues[self.modeIndex + 1])
     end
 end
 
 function SimpleFireRate:SwitchMode()
     self.modeIndex = 1 - self.modeIndex
-    self.switchTimer = self.switchCooldown
+    self.switchEndTime = Time.time + self.switchCooldown
     self.weapon.LockWeapon()
-    
-    if self.animator ~= nil then
+
+    if self.animator then
         self.animator.SetTrigger(self.switchParameter)
     end
-    
+
     self:ApplyMode()
-end
-
-function SimpleFireRate:OnEnable()
-    if self.animator == nil then return end
-    self.animator.SetInteger(self.selectorParameter, self.selectorValues[self.modeIndex + 1])
-end
-
-function SimpleFireRate:Update()
-    if self.weapon == nil then return end
-
-    if self.switchTimer > 0 then
-        self.switchTimer = self.switchTimer - Time.deltaTime
-
-        if self.switchTimer <= 0 then
-            self.weapon.UnlockWeapon()
-        end
-    end
-
-    if self.switchTimer <= 0
-        and not self.weapon.isReloading
-        and self.weapon.user ~= nil
-        and self.weapon.user.isPlayer
-        and Input.GetKeyDown(self.switchKeybind)
-    then
-        self:SwitchMode()
-    end
 end

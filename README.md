@@ -1,5 +1,5 @@
 # SimpleFireRate.lua
-This script lets players toggle a weapon's firing speed between a Fast Mode and a Slow Mode.
+This script lets players toggle a weapon between a Fast Mode and a Slow Mode.
 
 ## Step 1: Component Setup
 1. Select the main (root) game object of your weapon in Unity
@@ -35,7 +35,7 @@ Open your Animator's Parameters tab and add two new entries:
 
 ### The Physical Selector Switch
 1. Create a new Animator Layer for the gun's lever. Click the layer's gear icon and set Weight to `1` and Blending to `Additive`
-2. Create two states in this layer: one static animation clip for the Fast lever position, and one for the Slow lever position
+2. Create two states in this layer: one static animation clip for the Fast position, and one for the Slow position
 3. Make transition arrows connecting the two states to each other
 4. Click the transition arrow going to the Fast state. Under Conditions, set your Int parameter to Equals your first number (e.g., `0`)
 5. Click the transition arrow going to the Slow state. Set the condition to Equals your second number (e.g., `1`)
